@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chrome Extension Asset Resizer — Icons & Web Store Screenshots</title>
+  <meta name="description" content="Resize Chrome extension icons, Chrome Web Store screenshots, promotional images, and custom assets locally in your browser. Export PNGs and ZIP files in the required sizes." />
+  <meta name="keywords" content="chrome extension icon resizer, chrome web store screenshot resizer, chrome extension asset generator, extension icon sizes, chrome web store image sizes" />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#f7f8fb" id="themeColor" />
+  <meta property="og:title" content="Extension Asset Studio — Chrome Extension Asset Resizer" />
+  <meta property="og:description" content="Resize extension icons, store screenshots, promo graphics, and custom images locally in your browser." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111927'/%3E%3Crect x='15' y='16' width='34' height='32' rx='5' fill='%23fff'/%3E%3Cpath d='M15 24h34' stroke='%23111927' stroke-width='3'/%3E%3Cpath d='M24 32h16M24 39h10' stroke='%232563eb' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to tool</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#" aria-label="Extension Asset Studio home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="2.25"/><path d="M3.75 9h16.5"/><circle cx="7" cy="7" r=".75" fill="currentColor" stroke="none"/><path d="M8 13h8M8 16h5" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-copy">
+          <strong>Extension Asset Studio</strong>
+          <span>Chrome extension asset resizer</span>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <span class="privacy-badge"><span class="status-dot" aria-hidden="true"></span>Local processing</span>
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" stroke-linecap="round"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.1 15.2A8.6 8.6 0 0 1 8.8 3.9 8.6 8.6 0 1 0 20.1 15.2Z" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="shell main-layout">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">Built for Chrome extension developers</div>
+      <h1 id="page-title">Resize extension assets without switching tools.</h1>
+      <p>Drop one source image, generate Chrome extension icons, Web Store screenshots, promo graphics, or custom dimensions, then download clean PNGs or a ZIP.</p>
+      <div class="hero-meta" aria-label="Tool benefits">
+        <span>No upload</span><span>No account</span><span>Runs in your browser</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Source and output settings">
+        <section class="panel upload-panel">
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-controls="fileInput" aria-describedby="dropHelp">
+            <input id="fileInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+            </span>
+            <strong>Drop an image here</strong>
+            <span id="dropHelp">or press Enter to browse PNG, JPG, WebP, or GIF</span>
+            <span id="sourceMeta" class="source-meta" hidden></span>
+          </div>
+          <button id="clearBtn" class="button button-secondary full-width" type="button" hidden>Remove image</button>
+        </section>
+
+        <section class="panel settings-panel" aria-labelledby="settings-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="settings-title">Output settings</h2>
+              <p>Choose how the source fits each canvas.</p>
+            </div>
+          </div>
+
+          <div class="field-stack">
+            <label class="field" for="filename">
+              <span>Filename prefix</span>
+              <input id="filename" value="extension" autocomplete="off" spellcheck="false" />
+            </label>
+
+            <label class="field" for="fitMode">
+              <span>Fit mode</span>
+              <select id="fitMode">
+                <option value="contain">Contain — keep entire image</option>
+                <option value="cover">Cover — crop to fill</option>
+                <option value="stretch">Stretch — exact dimensions</option>
+              </select>
+            </label>
+
+            <div class="field">
+              <label for="backgroundMode">Canvas background</label>
+              <div class="inline-field">
+                <select id="backgroundMode">
+                  <option value="transparent">Transparent</option>
+                  <option value="white">White</option>
+                  <option value="custom">Custom color</option>
+                </select>
+                <input id="backgroundColor" type="color" value="#ffffff" disabled aria-label="Custom canvas background color" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="privacy-note" aria-label="Privacy note">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5.5 5.7v5.5c0 4.2 2.7 7.8 6.5 9.1 3.8-1.3 6.5-4.9 6.5-9.1V5.7L12 3Z"/><path d="m9.3 12 1.7 1.7 3.8-4"/></svg>
+          <p><strong>Private by default.</strong> Images are processed locally in your browser and are never uploaded by this page.</p>
+        </section>
+      </aside>
+
+      <section class="panel main-panel" aria-labelledby="panelTitle">
+        <div class="tabs-wrap">
+          <div class="tabs" role="tablist" aria-label="Asset presets">
+            <button id="tab-icons" class="tab-button is-active" data-tab="icons" type="button" role="tab" aria-selected="true" aria-controls="assetPanel" tabindex="0">Extension icons</button>
+            <button id="tab-screenshots" class="tab-button" data-tab="screenshots" type="button" role="tab" aria-selected="false" aria-controls="assetPanel" tabindex="-1">Store screenshots</button>
+            <button id="tab-promo" class="tab-button" data-tab="promo" type="button" role="tab" aria-selected="false" aria-controls="assetPanel" tabindex="-1">Promo graphics</button>
+            <button id="tab-custom" class="tab-button" data-tab="custom" type="button" role="tab" aria-selected="false" aria-controls="assetPanel" tabindex="-1">Custom size</button>
+          </div>
+        </div>
+
+        <div id="assetPanel" class="panel-content" role="tabpanel" aria-live="polite">
+          <div class="panel-toolbar">
+            <div>
+              <h2 id="panelTitle">Chrome Extension Icons</h2>
+              <p id="panelDescription">Generate standard manifest icon sizes.</p>
+            </div>
+            <button id="downloadAllBtn" class="button button-primary" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg>
+              Download ZIP
+            </button>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m7 16 3.3-3.3a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L20 17"/><circle cx="15.5" cy="9.5" r="1.5"/></svg></span>
+            <h3>Add a source image</h3>
+            <p>Your generated assets and individual download controls will appear here.</p>
+          </div>
+
+          <div id="assetGrid" class="asset-grid" hidden></div>
+
+          <div id="customPanel" class="custom-panel" hidden>
+            <div class="custom-grid">
+              <label class="field" for="customWidth"><span>Width (px)</span><input id="customWidth" type="number" min="1" max="8192" value="1200" inputmode="numeric" /></label>
+              <label class="field" for="customHeight"><span>Height (px)</span><input id="customHeight" type="number" min="1" max="8192" value="630" inputmode="numeric" /></label>
+            </div>
+            <div class="preset-row" aria-label="Common custom sizes">
+              <button data-custom="1200x630" class="chip custom-preset" type="button">OG 1200×630</button>
+              <button data-custom="512x512" class="chip custom-preset" type="button">512×512</button>
+              <button data-custom="192x192" class="chip custom-preset" type="button">192×192</button>
+            </div>
+            <button id="generateCustomBtn" class="button button-primary full-width" type="button" disabled>Generate custom asset</button>
+          </div>
+
+          <section id="manifestBox" class="code-panel" hidden aria-labelledby="manifest-heading">
+            <div class="code-header">
+              <div>
+                <h3 id="manifest-heading">manifest.json icon snippet</h3>
+                <p>Copy this after exporting your icon files.</p>
+              </div>
+              <button id="copyManifestBtn" class="button button-secondary button-small" type="button">Copy</button>
+            </div>
+            <pre id="manifestSnippet" tabindex="0"></pre>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <section class="reference-grid" aria-labelledby="reference-title">
+      <div class="reference-intro">
+        <span class="eyebrow">Chrome asset presets</span>
+        <h2 id="reference-title">The sizes you use repeatedly, ready in one click.</h2>
+      </div>
+      <article class="reference-card"><span class="reference-label">Extension icons</span><strong>16 · 32 · 48 · 128 px</strong><p>Generate the common PNG icon set for your extension manifest.</p></article>
+      <article class="reference-card"><span class="reference-label">Store screenshots</span><strong>1280×800 · 640×400</strong><p>Prepare Web Store screenshots without opening a separate image editor.</p></article>
+      <article class="reference-card"><span class="reference-label">Promo graphics</span><strong>440×280 · 1400×560</strong><p>Create small-tile and marquee promotional artwork from the same source.</p></article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner"><span>Extension Asset Studio</span><span>Local browser utility for Chrome extension developers.</span></div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
