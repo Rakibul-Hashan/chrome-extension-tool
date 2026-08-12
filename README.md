@@ -11,6 +11,10 @@ A static browser utility for Chrome extension developers. The interface is built
 - Resize extension icons to 16, 32, 48 and 128 px
 - Resize Chrome Web Store screenshots to 1280×800 or 640×400
 - Resize promo graphics to 440×280 and 1400×560
+- Drag and drop or browse multiple source images at once
+- Group generated variants by source image
+- Download one source group as a ZIP or download every group in one ZIP
+- Use the original source filename automatically; optional filename prefix is blank by default
 - Custom exact-size image resize up to 8192×8192
 - Contain, cover, or stretch fit modes
 - Transparent, white, or custom backgrounds

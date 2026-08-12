@@ -46,7 +46,7 @@
     <section class="hero" aria-labelledby="page-title">
       <div class="eyebrow">Built for Chrome extension developers</div>
       <h1 id="page-title">Resize extension assets without switching tools.</h1>
-      <p>Drop one source image, generate Chrome extension icons, Web Store screenshots, promo graphics, or custom dimensions, then download clean PNGs or a ZIP.</p>
+      <p>Drop one or many source images, generate Chrome extension icons, Web Store screenshots, promo graphics, or custom dimensions, then download clean PNGs source-by-source or as one ZIP.</p>
       <div class="hero-meta" aria-label="Tool benefits">
         <span>No upload</span><span>No account</span><span>Runs in your browser</span>
       </div>
@@ -56,15 +56,15 @@
       <aside class="sidebar" aria-label="Source and output settings">
         <section class="panel upload-panel">
           <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-controls="fileInput" aria-describedby="dropHelp">
-            <input id="fileInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <input id="fileInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
             <span class="upload-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
             </span>
-            <strong>Drop an image here</strong>
-            <span id="dropHelp">or press Enter to browse PNG, JPG, WebP, or GIF</span>
+            <strong>Drop image(s) here</strong>
+            <span id="dropHelp">or press Enter to browse one or many PNG, JPG, WebP, or GIF files</span>
             <span id="sourceMeta" class="source-meta" hidden></span>
           </div>
-          <button id="clearBtn" class="button button-secondary full-width" type="button" hidden>Remove image</button>
+          <button id="clearBtn" class="button button-secondary full-width" type="button" hidden>Remove all images</button>
         </section>
 
         <section class="panel settings-panel" aria-labelledby="settings-title">
@@ -77,8 +77,8 @@
 
           <div class="field-stack">
             <label class="field" for="filename">
-              <span>Filename prefix</span>
-              <input id="filename" value="extension" autocomplete="off" spellcheck="false" />
+              <span>Filename prefix <small>(optional)</small></span>
+              <input id="filename" value="" placeholder="e.g. my-extension" autocomplete="off" spellcheck="false" />
             </label>
 
             <label class="field" for="fitMode">
@@ -128,17 +128,17 @@
             </div>
             <button id="downloadAllBtn" class="button button-primary" type="button" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg>
-              Download ZIP
+              <span id="downloadAllLabel">Download ZIP</span>
             </button>
           </div>
 
           <div id="emptyState" class="empty-state">
             <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m7 16 3.3-3.3a1 1 0 0 1 1.4 0L14 15l1.3-1.3a1 1 0 0 1 1.4 0L20 17"/><circle cx="15.5" cy="9.5" r="1.5"/></svg></span>
             <h3>Add a source image</h3>
-            <p>Your generated assets and individual download controls will appear here.</p>
+            <p>Your generated assets will appear in a separate downloadable group for each source image.</p>
           </div>
 
-          <div id="assetGrid" class="asset-grid" hidden></div>
+          <div id="assetGrid" class="asset-groups" hidden></div>
 
           <div id="customPanel" class="custom-panel" hidden>
             <div class="custom-grid">

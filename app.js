@@ -4,7 +4,7 @@
   const presets = {
     icons: {
       title: 'Chrome Extension Icons',
-      description: 'Generate standard manifest icon sizes.',
+      description: 'Generate standard manifest icon sizes for every source image.',
       items: [
         { w: 16, h: 16, label: '16×16 icon', suffix: 'icon-16' },
         { w: 32, h: 32, label: '32×32 icon', suffix: 'icon-32' },
@@ -14,7 +14,7 @@
     },
     screenshots: {
       title: 'Chrome Web Store Screenshots',
-      description: 'Create Web Store screenshot dimensions from one source image.',
+      description: 'Create Web Store screenshot dimensions for every source image.',
       items: [
         { w: 1280, h: 800, label: '1280×800 screenshot', suffix: 'screenshot-1280x800' },
         { w: 640, h: 400, label: '640×400 screenshot', suffix: 'screenshot-640x400' }
@@ -22,7 +22,7 @@
     },
     promo: {
       title: 'Chrome Web Store Promo Graphics',
-      description: 'Prepare small-tile and marquee promotional artwork.',
+      description: 'Prepare small-tile and marquee artwork for every source image.',
       items: [
         { w: 440, h: 280, label: '440×280 small tile', suffix: 'promo-440x280' },
         { w: 1400, h: 560, label: '1400×560 marquee', suffix: 'promo-1400x560' }
@@ -60,6 +60,7 @@
     manifestSnippet: $('#manifestSnippet'),
     copyManifestBtn: $('#copyManifestBtn'),
     downloadAllBtn: $('#downloadAllBtn'),
+    downloadAllLabel: $('#downloadAllLabel'),
     customWidth: $('#customWidth'),
     customHeight: $('#customHeight'),
     generateCustomBtn: $('#generateCustomBtn'),
@@ -67,10 +68,11 @@
     toast: $('#toast')
   };
 
-  let sourceImage = null;
-  let sourceObjectUrl = null;
+  let sourceImages = [];
+  let sourceCounter = 0;
   let activeTab = 'icons';
-  let generatedAssets = [];
+  let generatedGroups = [];
+  let lastCustomItem = null;
   let toastTimer = null;
 
   function showToast(message) {
@@ -80,11 +82,29 @@
     toastTimer = window.setTimeout(() => { els.toast.hidden = true; }, 2200);
   }
 
-  function safeName(value) {
-    return (value || 'extension')
+  function safeName(value, fallback = 'asset') {
+    return (value || '')
       .trim()
       .replace(/[^a-z0-9_-]+/gi, '-')
-      .replace(/^-+|-+$/g, '') || 'extension';
+      .replace(/^-+|-+$/g, '') || fallback;
+  }
+
+  function optionalSafeName(value) {
+    const cleaned = (value || '')
+      .trim()
+      .replace(/[^a-z0-9_-]+/gi, '-')
+      .replace(/^-+|-+$/g, '');
+    return cleaned;
+  }
+
+  function sourceBaseName(filename) {
+    const withoutExtension = (filename || '').replace(/\.[^.]+$/, '');
+    return safeName(withoutExtension, 'image');
+  }
+
+  function outputBase(source) {
+    const prefix = optionalSafeName(els.filename.value);
+    return prefix ? `${prefix}-${source.base}` : source.base;
   }
 
   function applyTheme(theme, persist = true) {
@@ -186,7 +206,7 @@
     return clone;
   }
 
-  function assetCard(asset, index) {
+  function assetCard(asset) {
     const card = document.createElement('article');
     card.className = 'asset-card';
 
@@ -212,10 +232,8 @@
     button.setAttribute('aria-label', `Download ${asset.item.label} PNG`);
     button.addEventListener('click', async () => {
       try {
-        const currentAsset = generatedAssets[index];
-        if (!currentAsset) return;
-        downloadBlob(await canvasBlob(currentAsset.canvas), currentAsset.filename);
-        showToast(`${currentAsset.filename} downloaded`);
+        downloadBlob(await canvasBlob(asset.canvas), asset.filename);
+        showToast(`${asset.filename} downloaded`);
       } catch (error) {
         showToast(error.message || 'Download failed');
       }
@@ -226,29 +244,105 @@
     return card;
   }
 
-  function buildManifest() {
-    const base = safeName(els.filename.value);
-    els.manifestSnippet.textContent = JSON.stringify({
+  function manifestText(group) {
+    const bySize = new Map(group.assets.map((asset) => [String(asset.item.w), asset.filename]));
+    return JSON.stringify({
       icons: {
-        '16': `${base}-icon-16.png`,
-        '32': `${base}-icon-32.png`,
-        '48': `${base}-icon-48.png`,
-        '128': `${base}-icon-128.png`
+        '16': bySize.get('16'),
+        '32': bySize.get('32'),
+        '48': bySize.get('48'),
+        '128': bySize.get('128')
       }
     }, null, 2);
   }
 
-  function renderAssets(items) {
-    generatedAssets = [];
-    els.assetGrid.innerHTML = '';
-    const base = safeName(els.filename.value);
+  function buildManifest(group) {
+    els.manifestSnippet.textContent = manifestText(group);
+  }
 
-    items.forEach((item, index) => {
-      const canvas = drawToCanvas(sourceImage, item.w, item.h);
-      const asset = { item, canvas, filename: `${base}-${item.suffix}.png` };
-      generatedAssets.push(asset);
-      els.assetGrid.appendChild(assetCard(asset, index));
+  function removeSource(sourceId) {
+    const source = sourceImages.find((item) => item.id === sourceId);
+    if (source) URL.revokeObjectURL(source.url);
+    sourceImages = sourceImages.filter((item) => item.id !== sourceId);
+    updateSourceSummary();
+    renderActiveTab();
+    showToast('Image removed');
+  }
+
+  function groupCard(group) {
+    const section = document.createElement('section');
+    section.className = 'asset-group';
+    section.setAttribute('aria-labelledby', `source-${group.source.id}`);
+
+    const header = document.createElement('div');
+    header.className = 'asset-group-header';
+
+    const identity = document.createElement('div');
+    identity.className = 'asset-group-identity';
+
+    const thumb = document.createElement('img');
+    thumb.className = 'asset-group-thumb';
+    thumb.src = group.source.url;
+    thumb.alt = '';
+
+    const copy = document.createElement('div');
+    copy.className = 'asset-group-copy';
+    const title = document.createElement('h3');
+    title.id = `source-${group.source.id}`;
+    title.textContent = group.source.originalName;
+    const meta = document.createElement('p');
+    const kb = Math.max(1, Math.round(group.source.size / 1024));
+    meta.textContent = `${group.source.width}×${group.source.height} · ${kb.toLocaleString()} KB · ${group.assets.length} variant${group.assets.length === 1 ? '' : 's'}`;
+    copy.append(title, meta);
+    identity.append(thumb, copy);
+
+    const actions = document.createElement('div');
+    actions.className = 'asset-group-actions';
+
+    const groupDownload = document.createElement('button');
+    groupDownload.type = 'button';
+    groupDownload.className = 'button button-secondary button-small';
+    groupDownload.textContent = 'Download group ZIP';
+    groupDownload.setAttribute('aria-label', `Download all generated assets for ${group.source.originalName}`);
+    groupDownload.addEventListener('click', () => downloadGroupZip(group));
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'button button-quiet button-small';
+    removeButton.textContent = 'Remove';
+    removeButton.setAttribute('aria-label', `Remove ${group.source.originalName}`);
+    removeButton.addEventListener('click', () => removeSource(group.source.id));
+    actions.append(groupDownload, removeButton);
+
+    header.append(identity, actions);
+
+    const grid = document.createElement('div');
+    grid.className = 'asset-grid';
+    group.assets.forEach((asset) => grid.appendChild(assetCard(asset)));
+
+    section.append(header, grid);
+    return section;
+  }
+
+  function renderGroups(items) {
+    generatedGroups = [];
+    els.assetGrid.innerHTML = '';
+
+    sourceImages.forEach((source) => {
+      const base = outputBase(source);
+      const assets = items.map((item) => ({
+        item,
+        canvas: drawToCanvas(source.image, item.w, item.h),
+        filename: `${base}-${item.suffix}.png`
+      }));
+      const group = { source, assets };
+      generatedGroups.push(group);
+      els.assetGrid.appendChild(groupCard(group));
     });
+  }
+
+  function generatedAssetCount() {
+    return generatedGroups.reduce((count, group) => count + group.assets.length, 0);
   }
 
   function renderActiveTab() {
@@ -256,11 +350,12 @@
     els.panelTitle.textContent = config.title;
     els.panelDescription.textContent = config.description;
     els.customPanel.hidden = activeTab !== 'custom';
-    els.manifestBox.hidden = !(activeTab === 'icons' && sourceImage);
+    els.manifestBox.hidden = true;
+    els.downloadAllLabel.textContent = sourceImages.length > 1 ? 'Download all ZIP' : 'Download ZIP';
     els.assetGrid.innerHTML = '';
-    generatedAssets = [];
+    generatedGroups = [];
 
-    if (!sourceImage) {
+    if (!sourceImages.length) {
       els.emptyState.hidden = false;
       els.assetGrid.hidden = true;
       els.downloadAllBtn.disabled = true;
@@ -270,7 +365,7 @@
 
     els.generateCustomBtn.disabled = false;
 
-    if (activeTab === 'custom') {
+    if (activeTab === 'custom' && !lastCustomItem) {
       els.emptyState.hidden = true;
       els.assetGrid.hidden = true;
       els.downloadAllBtn.disabled = true;
@@ -280,9 +375,12 @@
     try {
       els.emptyState.hidden = true;
       els.assetGrid.hidden = false;
-      renderAssets(config.items);
-      els.downloadAllBtn.disabled = generatedAssets.length === 0;
-      if (activeTab === 'icons') buildManifest();
+      renderGroups(activeTab === 'custom' ? [lastCustomItem] : config.items);
+      els.downloadAllBtn.disabled = generatedAssetCount() === 0;
+      if (activeTab === 'icons' && generatedGroups.length === 1) {
+        buildManifest(generatedGroups[0]);
+        els.manifestBox.hidden = false;
+      }
     } catch (error) {
       els.emptyState.hidden = false;
       els.assetGrid.hidden = true;
@@ -304,43 +402,92 @@
     renderActiveTab();
   }
 
-  function loadFile(file) {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('Choose an image file (PNG, JPG, WebP, or GIF).');
+  function updateSourceSummary() {
+    if (!sourceImages.length) {
+      els.sourceMeta.hidden = true;
+      els.clearBtn.hidden = true;
       return;
     }
 
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => {
-      if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
-      sourceObjectUrl = url;
-      sourceImage = img;
-      const kb = Math.max(1, Math.round(file.size / 1024));
-      els.sourceMeta.textContent = `${file.name} · ${img.naturalWidth}×${img.naturalHeight} · ${kb.toLocaleString()} KB`;
-      els.sourceMeta.hidden = false;
-      els.clearBtn.hidden = false;
-      renderActiveTab();
-      showToast('Image loaded');
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      showToast('That image could not be opened. Try PNG, JPG, or WebP.');
-    };
-    img.src = url;
+    const totalBytes = sourceImages.reduce((sum, source) => sum + source.size, 0);
+    const displaySize = totalBytes >= 1024 * 1024
+      ? `${(totalBytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(totalBytes / 1024)).toLocaleString()} KB`;
+    els.sourceMeta.textContent = `${sourceImages.length} image${sourceImages.length === 1 ? '' : 's'} loaded · ${displaySize}`;
+    els.sourceMeta.hidden = false;
+    els.clearBtn.hidden = false;
   }
 
-  function clearImage() {
-    if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
-    sourceObjectUrl = null;
-    sourceImage = null;
+  function uniqueBaseName(base) {
+    const used = new Set(sourceImages.map((source) => source.base));
+    if (!used.has(base)) return base;
+    let index = 2;
+    while (used.has(`${base}-${index}`)) index += 1;
+    return `${base}-${index}`;
+  }
+
+  function loadImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => resolve({
+        id: ++sourceCounter,
+        file,
+        image: img,
+        url,
+        originalName: file.name,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        size: file.size
+      });
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(`${file.name} could not be opened.`));
+      };
+      img.src = url;
+    });
+  }
+
+  async function loadFiles(fileList) {
+    const files = [...(fileList || [])];
+    if (!files.length) return;
+
+    const validFiles = files.filter((file) => file.type && file.type.startsWith('image/'));
+    const skipped = files.length - validFiles.length;
+    let failed = 0;
+    let loaded = 0;
+
+    for (const file of validFiles) {
+      try {
+        const source = await loadImageFile(file);
+        source.base = uniqueBaseName(sourceBaseName(file.name));
+        sourceImages.push(source);
+        loaded += 1;
+      } catch (_) {
+        failed += 1;
+      }
+    }
+
     els.fileInput.value = '';
-    els.sourceMeta.hidden = true;
-    els.clearBtn.hidden = true;
+    updateSourceSummary();
     renderActiveTab();
-    showToast('Image removed');
+
+    if (loaded) {
+      const ignored = skipped + failed;
+      showToast(`${loaded} image${loaded === 1 ? '' : 's'} added${ignored ? ` · ${ignored} skipped` : ''}`);
+    } else {
+      showToast('No supported images were added. Try PNG, JPG, WebP, or GIF.');
+    }
+  }
+
+  function clearImages() {
+    sourceImages.forEach((source) => URL.revokeObjectURL(source.url));
+    sourceImages = [];
+    els.fileInput.value = '';
+    updateSourceSummary();
+    renderActiveTab();
+    showToast('Images removed');
   }
 
   // Minimal ZIP writer (store/no compression) keeps ZIP export working without JSZip/CDNs.
@@ -418,28 +565,57 @@
     return new Blob([local, central, end], { type: 'application/zip' });
   }
 
+  async function filesForGroup(group, folder = '') {
+    const files = [];
+    for (const asset of group.assets) {
+      const blob = await canvasBlob(asset.canvas);
+      files.push({ name: `${folder}${asset.filename}`, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    if (activeTab === 'icons') {
+      files.push({
+        name: `${folder}manifest-icons-snippet.json`,
+        data: new TextEncoder().encode(manifestText(group))
+      });
+    }
+    return files;
+  }
+
+  async function downloadGroupZip(group) {
+    if (!group || !group.assets.length) return;
+    try {
+      const zip = await createZip(await filesForGroup(group));
+      downloadBlob(zip, `${outputBase(group.source)}-${activeTab}-assets.zip`);
+      showToast(`${group.source.originalName} group downloaded`);
+    } catch (error) {
+      showToast(error.message || 'Group ZIP export failed');
+    }
+  }
+
   async function downloadZip() {
-    if (!generatedAssets.length) return;
+    if (!generatedAssetCount()) return;
     els.downloadAllBtn.disabled = true;
-    const originalLabel = els.downloadAllBtn.lastChild.nodeType === Node.TEXT_NODE ? els.downloadAllBtn.lastChild.nodeValue : null;
+    const originalLabel = els.downloadAllLabel.textContent;
+    els.downloadAllLabel.textContent = 'Preparing ZIP…';
 
     try {
       const files = [];
-      for (const asset of generatedAssets) {
-        const blob = await canvasBlob(asset.canvas);
-        files.push({ name: asset.filename, data: new Uint8Array(await blob.arrayBuffer()) });
-      }
-      if (activeTab === 'icons') {
-        files.push({ name: 'manifest-icons-snippet.json', data: new TextEncoder().encode(els.manifestSnippet.textContent) });
+      const useFolders = generatedGroups.length > 1;
+      for (const group of generatedGroups) {
+        const folder = useFolders ? `${outputBase(group.source)}/` : '';
+        files.push(...await filesForGroup(group, folder));
       }
       const zip = await createZip(files);
-      downloadBlob(zip, `${safeName(els.filename.value)}-${activeTab}-assets.zip`);
-      showToast('ZIP downloaded');
+      const prefix = optionalSafeName(els.filename.value);
+      const zipBase = generatedGroups.length === 1
+        ? outputBase(generatedGroups[0].source)
+        : (prefix || 'all');
+      downloadBlob(zip, `${zipBase}-${activeTab}-assets.zip`);
+      showToast(`${generatedGroups.length} source group${generatedGroups.length === 1 ? '' : 's'} downloaded`);
     } catch (error) {
       showToast(error.message || 'ZIP export failed');
     } finally {
-      els.downloadAllBtn.disabled = generatedAssets.length === 0;
-      if (originalLabel) els.downloadAllBtn.lastChild.nodeValue = originalLabel;
+      els.downloadAllBtn.disabled = generatedAssetCount() === 0;
+      els.downloadAllLabel.textContent = originalLabel;
     }
   }
 
@@ -468,7 +644,7 @@
 
   els.themeToggle.addEventListener('click', () => applyTheme(els.html.dataset.theme === 'dark' ? 'light' : 'dark'));
 
-  els.fileInput.addEventListener('change', (event) => loadFile(event.target.files && event.target.files[0]));
+  els.fileInput.addEventListener('change', (event) => loadFiles(event.target.files));
   els.dropZone.addEventListener('click', (event) => {
     if (event.target === els.fileInput) return;
     els.fileInput.click();
@@ -493,10 +669,10 @@
   els.dropZone.addEventListener('drop', (event) => {
     event.preventDefault();
     els.dropZone.classList.remove('is-dragging');
-    loadFile(event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]);
+    loadFiles(event.dataTransfer && event.dataTransfer.files);
   });
 
-  els.clearBtn.addEventListener('click', clearImage);
+  els.clearBtn.addEventListener('click', clearImages);
 
   els.tabButtons.forEach((button, index) => {
     button.addEventListener('click', () => setTab(button.dataset.tab));
@@ -531,29 +707,23 @@
   });
 
   els.generateCustomBtn.addEventListener('click', () => {
-    if (!sourceImage) return;
+    if (!sourceImages.length) return;
     const w = Math.min(8192, Math.max(1, Math.round(Number(els.customWidth.value) || 1)));
     const h = Math.min(8192, Math.max(1, Math.round(Number(els.customHeight.value) || 1)));
     els.customWidth.value = w;
     els.customHeight.value = h;
 
     try {
-      const item = { w, h, label: `${w}×${h} custom`, suffix: `custom-${w}x${h}` };
-      const canvas = drawToCanvas(sourceImage, w, h);
-      const asset = { item, canvas, filename: `${safeName(els.filename.value)}-${item.suffix}.png` };
-      generatedAssets = [asset];
-      els.assetGrid.innerHTML = '';
-      els.assetGrid.appendChild(assetCard(asset, 0));
-      els.assetGrid.hidden = false;
-      els.downloadAllBtn.disabled = false;
-      showToast(`${w}×${h} asset generated`);
+      lastCustomItem = { w, h, label: `${w}×${h} custom`, suffix: `custom-${w}x${h}` };
+      renderActiveTab();
+      showToast(`${w}×${h} generated for ${sourceImages.length} image${sourceImages.length === 1 ? '' : 's'}`);
     } catch (error) {
       showToast(error.message || 'Could not generate that size');
     }
   });
 
   window.addEventListener('beforeunload', () => {
-    if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    sourceImages.forEach((source) => URL.revokeObjectURL(source.url));
   });
 
   initTheme();
